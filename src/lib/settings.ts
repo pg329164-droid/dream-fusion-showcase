@@ -32,13 +32,13 @@ export const settingsQuery = queryOptions({
 });
 
 export const IMAGE_BUCKET = "product-images";
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 /** Uploads a photo to the public `product-images` bucket and returns its permanent public URL. Admin only. */
 export async function uploadImage(file: File): Promise<string> {
   if (!IMAGE_TYPES.includes(file.type)) throw new Error("Please choose a JPG, PNG or WebP image.");
-  if (file.size > MAX_IMAGE_BYTES) throw new Error("Image is too large. Maximum size is 5 MB.");
+  if (file.size > MAX_IMAGE_BYTES) throw new Error("Image is too large. Maximum size is 10 MB.");
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const up = await supabase.storage
