@@ -31,12 +31,19 @@ export const settingsQuery = queryOptions({
   },
 });
 
-/** Uploads a photo to Cloud storage and returns a long-lived link (10 years). Admin only. */
+export const IMAGE_BUCKET = "product-images";
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+/** Uploads a photo to the public `product-images` bucket and returns its permanent public URL. Admin only. */
 export async function uploadImage(file: File): Promise<string> {
-  const path = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]+/g, "-")}`;
-  const up = await supabase.storage.from("site-images").upload(path, file, { contentType: file.type });
+  if (!IMAGE_TYPES.includes(file.type)) throw new Error("Please choose a JPG, PNG or WebP image.");
+  if (file.size > MAX_IMAGE_BYTES) throw new Error("Image is too large. Maximum size is 5 MB.");
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const up = await supabase.storage
+    .from(IMAGE_BUCKET)
+    .upload(path, file, { contentType: file.type, cacheControl: "31536000" });
   if (up.error) throw new Error(up.error.message);
-  const { data, error } = await supabase.storage.from("site-images").createSignedUrl(path, 60 * 60 * 24 * 365 * 10);
-  if (error) throw new Error(error.message);
-  return data.signedUrl;
+  return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
 }

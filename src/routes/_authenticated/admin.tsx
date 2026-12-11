@@ -127,7 +127,7 @@ function PhotoPicker({
           {busy ? "Uploading…" : value ? "Change photo" : "Upload photo"}
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             className="sr-only"
             disabled={busy}
             onChange={async (e) => {
