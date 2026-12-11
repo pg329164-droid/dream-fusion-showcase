@@ -22,12 +22,12 @@ export function CollectionBanner({
         alt={`${settings.brand_name} oversized streetwear collection`}
         className={`absolute inset-y-0 right-0 h-full object-cover ${
           compact
-            ? "w-full object-[center_35%] opacity-40 md:w-[72%] md:opacity-65"
-            : "w-full object-[center_24%] opacity-65 md:w-[72%] md:object-[center_30%] md:opacity-90"
+            ? "w-full object-[center_35%] opacity-70 md:w-[72%] md:opacity-90"
+            : "w-full object-[center_24%] opacity-90 md:w-[72%] md:object-[center_30%] md:opacity-100"
         }`}
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-background via-background/75 to-background/10 md:via-background/55" />
-      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/20" />
+      <div className="absolute inset-0 bg-gradient-to-r from-background/90 via-background/40 to-transparent md:via-background/20" />
+      <div className="absolute inset-0 bg-gradient-to-t from-background/70 via-transparent to-transparent" />
       {compact ? (
         <div className="relative mx-auto flex min-h-[300px] max-w-[1600px] flex-col justify-end px-5 pb-12 pt-20 md:min-h-[380px] md:px-12 md:pb-14">
           <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.3em] text-brand">
