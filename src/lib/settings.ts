@@ -35,10 +35,46 @@ export const IMAGE_BUCKET = "product-images";
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+const MAX_IMAGE_SIDE = 1600;
+
+/** Shrinks a photo to at most 1600px on its longest side and re-encodes it (WebP, else JPEG)
+ *  so phones download a small file. Falls back to the original file if anything goes wrong. */
+async function shrinkImage(file: File): Promise<File> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const toBlob = (canvas: HTMLCanvasElement, type: string) =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.85));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    let blob = await toBlob(canvas, "image/webp");
+    if (!blob || blob.type !== "image/webp") {
+      // Older browsers can't encode WebP: use JPEG on a white background instead.
+      ctx.globalCompositeOperation = "destination-over";
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, width, height);
+      blob = await toBlob(canvas, "image/jpeg");
+    }
+    bitmap.close();
+    if (!blob || blob.size >= file.size) return file;
+    const ext = blob.type === "image/webp" ? "webp" : "jpg";
+    return new File([blob], `photo.${ext}`, { type: blob.type });
+  } catch {
+    return file;
+  }
+}
+
 /** Uploads a photo to the public `product-images` bucket and returns its permanent public URL. Admin only. */
-export async function uploadImage(file: File): Promise<string> {
-  if (!IMAGE_TYPES.includes(file.type)) throw new Error("Please choose a JPG, PNG or WebP image.");
-  if (file.size > MAX_IMAGE_BYTES) throw new Error("Image is too large. Maximum size is 10 MB.");
+export async function uploadImage(original: File): Promise<string> {
+  if (!IMAGE_TYPES.includes(original.type)) throw new Error("Please choose a JPG, PNG or WebP image.");
+  if (original.size > MAX_IMAGE_BYTES) throw new Error("Image is too large. Maximum size is 10 MB.");
+  const file = await shrinkImage(original);
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
   const up = await supabase.storage

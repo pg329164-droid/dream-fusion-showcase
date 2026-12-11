@@ -20,6 +20,8 @@ export function CollectionBanner({
       <img
         src={settings.hero_image || hero}
         alt={`${settings.brand_name} oversized streetwear collection`}
+        decoding="async"
+        fetchPriority="high"
         className={`absolute inset-y-0 right-0 h-full object-cover ${
           compact
             ? "w-full object-[center_35%] opacity-70 md:w-[72%] md:opacity-90"
