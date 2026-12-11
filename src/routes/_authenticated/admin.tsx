@@ -293,6 +293,17 @@ function SiteText() {
       setDraft(null);
     },
   });
+  const saveBanner = useMutation({
+    mutationFn: async (url: string) => {
+      const { error } = await supabase.from("site_settings").upsert({ key: "hero_image", value: url });
+      if (error) throw new Error(error.message);
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: settingsQuery.queryKey });
+      toast.success("Banner photo updated");
+    },
+    onError: (error) => toast.error(`Couldn't save banner photo: ${error.message}`),
+  });
   if (!v) return <p>Loading…</p>;
   return (
     <section>
@@ -308,7 +319,10 @@ function SiteText() {
           <PhotoPicker
             label="Banner photo"
             value={v.hero_image}
-            onChange={(url) => setDraft({ ...v, hero_image: url })}
+            onChange={(url) => {
+              setDraft({ ...v, hero_image: url });
+              saveBanner.mutate(url);
+            }}
           />
         </div>
         {(Object.keys(SETTING_LABELS) as (keyof Settings)[])
