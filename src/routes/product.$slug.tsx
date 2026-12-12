@@ -1,9 +1,12 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useState } from "react";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "../components/SiteHeader";
 import { ProductCard } from "../components/ProductCard";
+import { ReviewsSection } from "../components/ReviewsSection";
+import { RatingSummary } from "../components/StarRating";
+import { ratingsQuery } from "../lib/reviews";
 import { SIZES, inr, productsQuery } from "../lib/products";
 import { addProductToCart, cartQuery } from "../lib/cart";
 import { SizeFitGuide } from "../components/SizeFitGuide";
@@ -53,7 +56,9 @@ function ProductPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const family = p.name.split(" ")[0];
   const variants = products.filter((x) => x.name.split(" ")[0] === family && x.slug !== p.slug);
-  const related = products.filter((x) => x.slug !== p.slug).slice(0, 4);
+  // Only suggest pieces from the same category so tees, jackets and hoodies stay in their own sections.
+  const related = products.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 4);
+  const ratings = useQuery(ratingsQuery);
 
   async function addToBag() {
     if (!size) return;
@@ -146,7 +151,10 @@ function ProductPage() {
                 {p.stock > 0 ? (p.stock < 15 ? `Only ${p.stock} left` : "In stock") : "Sold out"}
               </span>
             </div>
-            <p className="mt-5 flex flex-wrap items-center gap-3">
+            <a href="#reviews" className="mt-4 inline-block">
+              <RatingSummary stat={ratings.data?.[p.id]} starClassName="size-4" />
+            </a>
+            <p className="mt-4 flex flex-wrap items-center gap-3">
               <b className="font-display text-3xl">{inr(p.price)}</b>
               {p.mrp > p.price && (
                 <>
@@ -265,6 +273,7 @@ function ProductPage() {
           </section>
         </div>
       </main>
+      <ReviewsSection productId={p.id} />
       {related.length > 0 && (
         <section className="mx-auto max-w-[1500px] px-4 py-12 md:px-8 md:py-16 lg:px-12">
           <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.22em] text-brand">

@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "../../components/SiteHeader";
-import { SIZES, inr, productsQuery, type Product } from "../../lib/products";
+import { PRODUCT_CATEGORIES, SIZES, inr, productsQuery, type Product } from "../../lib/products";
 import { SETTING_LABELS, settingsQuery, uploadImage, type Settings } from "../../lib/settings";
 import { toast } from "sonner";
 import type { Json } from "@/integrations/supabase/types";
@@ -101,6 +101,7 @@ const EMPTY = {
   stock: "20",
   description: "",
   tag: "",
+  category: "",
 };
 
 function PhotoPicker({
@@ -164,6 +165,10 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
           stock: String(edit.stock),
           description: edit.description,
           tag: edit.tag,
+          // Older products with an unknown category must be re-assigned before they can be saved.
+          category: (PRODUCT_CATEGORIES as readonly string[]).includes(edit.category)
+            ? edit.category
+            : "",
         }
       : EMPTY,
   );
@@ -180,6 +185,7 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
         stock: Number(f.stock) || 0,
         description: f.description,
         tag: f.tag,
+        category: f.category,
         sizes,
       };
       const { error } = edit
@@ -217,8 +223,29 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
         className="grid gap-4 md:grid-cols-2"
       >
         {field("name", "Title", "text", true)}
+        <label className="block text-xs font-bold uppercase">
+          Category (required)
+          <select
+            required
+            value={f.category}
+            onChange={(e) => setF({ ...f, category: e.target.value })}
+            className={input}
+          >
+            <option value="" disabled>
+              Select a category…
+            </option>
+            {PRODUCT_CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+          <span className="mt-1 block text-[10px] font-normal normal-case text-muted-foreground">
+            Jackets and Hoodies automatically appear in the Winter section too.
+          </span>
+        </label>
         <PhotoPicker
-          label="Tee photo"
+          label="Product photo"
           value={f.image_url}
           onChange={(url) => setF((cur) => ({ ...cur, image_url: url }))}
         />
@@ -255,7 +282,7 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
         </label>
         <div className="md:col-span-2">
           <button
-            disabled={m.isPending || sizes.length === 0 || !f.image_url}
+            disabled={m.isPending || sizes.length === 0 || !f.image_url || !f.category}
             className="bg-primary px-8 py-3 text-sm font-bold uppercase text-primary-foreground disabled:opacity-50"
           >
             {m.isPending ? "Saving…" : edit ? "Save changes" : "Add product"}
@@ -377,7 +404,7 @@ function ManageProducts() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{p.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {inr(p.price)} · {p.sizes.join(", ")} · stock {p.stock}
+                  {p.category} · {inr(p.price)} · {p.sizes.join(", ")} · stock {p.stock}
                 </p>
               </div>
               <button

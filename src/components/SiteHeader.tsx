@@ -120,6 +120,40 @@ export function SiteHeader() {
           <Link to="/shop" search={{ category: "tees" }} className="hover:text-brand">
             New drops
           </Link>
+          <div className="group relative">
+            <Link
+              to="/shop"
+              search={{ category: "winter" }}
+              className="hover:text-brand group-hover:text-brand"
+            >
+              Winter
+            </Link>
+            <div className="absolute left-0 top-full z-40 hidden pt-4 group-focus-within:block group-hover:block">
+              <div className="min-w-40 space-y-3 border border-border bg-background p-4">
+                <Link
+                  to="/shop"
+                  search={{ category: "winter" }}
+                  className="block whitespace-nowrap hover:text-brand"
+                >
+                  All winter
+                </Link>
+                <Link
+                  to="/shop"
+                  search={{ category: "jackets" }}
+                  className="block whitespace-nowrap hover:text-brand"
+                >
+                  Jackets
+                </Link>
+                <Link
+                  to="/shop"
+                  search={{ category: "hoodies" }}
+                  className="block whitespace-nowrap hover:text-brand"
+                >
+                  Hoodies
+                </Link>
+              </div>
+            </div>
+          </div>
           <Link to="/shop" search={{ size: "XL" }} className="hover:text-brand">
             Oversized
           </Link>
@@ -427,6 +461,27 @@ export function SiteHeader() {
           </Link>
           <Link
             to="/shop"
+            search={{ category: "winter" }}
+            className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
+          >
+            Winter
+          </Link>
+          <Link
+            to="/shop"
+            search={{ category: "jackets" }}
+            className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
+          >
+            Jackets
+          </Link>
+          <Link
+            to="/shop"
+            search={{ category: "hoodies" }}
+            className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
+          >
+            Hoodies
+          </Link>
+          <Link
+            to="/shop"
             search={{ maxPrice: 999 }}
             className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
           >
@@ -463,7 +518,7 @@ export function SiteHeader() {
           className="absolute inset-x-0 top-full hidden border-b bg-background lg:block"
           onMouseLeave={() => setShopOpen(false)}
         >
-          <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_1fr_2fr] gap-10 px-12 py-8">
+          <div className="mx-auto grid max-w-[1600px] grid-cols-[1fr_1fr_1fr_2fr] gap-10 px-12 py-8">
             <div className="space-y-4">
               <p className="mb-6 text-[10px] font-semibold uppercase text-muted-foreground">
                 Explore / 01
@@ -510,7 +565,36 @@ export function SiteHeader() {
             </div>
             <div className="space-y-4">
               <p className="mb-6 text-[10px] font-semibold uppercase text-muted-foreground">
-                Colour edits / 02
+                Winter / 02
+              </p>
+              <Link
+                to="/shop"
+                search={{ category: "winter" }}
+                onClick={() => setShopOpen(false)}
+                className="block font-display text-3xl uppercase"
+              >
+                Winter <ArrowUpRight className="inline size-5" />
+              </Link>
+              <Link
+                to="/shop"
+                search={{ category: "jackets" }}
+                onClick={() => setShopOpen(false)}
+                className="block text-sm uppercase hover:underline"
+              >
+                Jackets
+              </Link>
+              <Link
+                to="/shop"
+                search={{ category: "hoodies" }}
+                onClick={() => setShopOpen(false)}
+                className="block text-sm uppercase hover:underline"
+              >
+                Hoodies
+              </Link>
+            </div>
+            <div className="space-y-4">
+              <p className="mb-6 text-[10px] font-semibold uppercase text-muted-foreground">
+                Colour edits / 03
               </p>
               {["Black", "Off-White", "Olive", "Charcoal"].map((color) => (
                 <Link
@@ -574,6 +658,27 @@ export function SiteHeader() {
                     onClick={() => setMenuOpen(false)}
                   >
                     Jeans / Pants
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ category: "winter" }}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Winter
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ category: "jackets" }}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Jackets
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ category: "hoodies" }}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Hoodies
                   </Link>
                   <Link to="/shop" search={{ size: "XL" }} onClick={() => setMenuOpen(false)}>
                     Oversized XL

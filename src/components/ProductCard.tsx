@@ -1,12 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowUpRight, ShoppingBag } from "lucide-react";
 import { addProductToCart, cartQuery } from "@/lib/cart";
 import { SIZES, inr, type Product } from "../lib/products";
+import { ratingsQuery } from "../lib/reviews";
+import { RatingSummary } from "./StarRating";
 
 export function ProductCard({ p }: { p: Product }) {
   const queryClient = useQueryClient();
+  const ratings = useQuery(ratingsQuery);
   const [size, setSize] = useState<string>();
   const [status, setStatus] = useState<"idle" | "saving" | "added" | "signin" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -67,6 +70,14 @@ export function ProductCard({ p }: { p: Product }) {
           className="mt-1 block min-h-9 font-display text-sm uppercase leading-tight hover:text-brand md:text-base"
         >
           {p.name}
+        </Link>
+        <Link
+          to="/product/$slug"
+          params={{ slug: p.slug }}
+          hash="reviews"
+          className="mt-1 block min-h-4"
+        >
+          <RatingSummary stat={ratings.data?.[p.id]} starClassName="size-3" />
         </Link>
         <p className="mt-1 line-clamp-1 text-[8px] uppercase tracking-wider text-muted-foreground">
           {p.description || `${p.category} / oversized silhouette`}

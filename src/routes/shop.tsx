@@ -7,7 +7,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, SlidersHorizontal, X, Search } from "lucide-react";
 import {
+  CATEGORY_LABELS,
   COLORS,
+  SHOP_CATEGORIES,
   SIZES,
   filterProducts,
   inr,
@@ -30,7 +32,8 @@ export const Route = createFileRoute("/shop")({
     if (typeof s["size"] === "string") out.size = s["size"];
     if (typeof s["color"] === "string") out.color = s["color"];
     if (typeof s["tag"] === "string" && s["tag"].trim()) out.tag = s["tag"].trim();
-    if (s["category"] === "tees" || s["category"] === "jeans") out.category = s["category"];
+    const category = SHOP_CATEGORIES.find((c) => c === s["category"]);
+    if (category) out.category = category;
     if (typeof s["q"] === "string" && s["q"].trim()) out.q = s["q"].trim();
     const mp = Number(s["maxPrice"]);
     if (s["maxPrice"] != null && !Number.isNaN(mp)) out.maxPrice = mp;
@@ -117,8 +120,7 @@ function Shop() {
     Number(f.maxPrice != null) +
     Number(Boolean(f.category)) +
     Number(Boolean(f.tag));
-  const categoryLabel =
-    f.category === "tees" ? "Tees" : f.category === "jeans" ? "Jeans / Pants" : null;
+  const categoryLabel = f.category ? CATEGORY_LABELS[f.category] : null;
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
@@ -260,7 +262,7 @@ function Shop() {
             <div>
               <h2 className="mb-3 text-[9px] font-bold uppercase tracking-wider">Type</h2>
               <div className="flex flex-wrap gap-2">
-                {(["tees", "jeans"] as const).map((category) => (
+                {(["tees", "winter", "jackets", "hoodies", "jeans"] as const).map((category) => (
                   <Button
                     key={category}
                     size="sm"
@@ -269,7 +271,11 @@ function Shop() {
                     onClick={toggle("category", category)}
                     className={`rounded-none text-[9px] uppercase ${f.category === category ? "bg-brand text-accent-foreground" : "border-border bg-transparent"}`}
                   >
-                    {category === "tees" ? "Graphic tees" : "Jeans / pants"}
+                    {category === "tees"
+                      ? "Graphic tees"
+                      : category === "jeans"
+                        ? "Jeans / pants"
+                        : CATEGORY_LABELS[category]}
                   </Button>
                 ))}
               </div>
@@ -339,11 +345,9 @@ function Shop() {
             <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
               {products.length === 0
                 ? "The archive will show products as soon as the catalog is stocked."
-                : f.category === "jeans"
-                  ? "No jeans or pants match these filters."
-                  : f.category === "tees"
-                    ? "No tees match these filters."
-                    : "No products match these filters."}
+                : f.category
+                  ? `No ${CATEGORY_LABELS[f.category].toLowerCase()} match these filters.`
+                  : "No products match these filters."}
             </p>
             <Button
               variant="outline"

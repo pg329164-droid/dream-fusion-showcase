@@ -33,28 +33,58 @@ export const productsQuery = queryOptions({
 
 export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
-export type ShopCategory = "tees" | "jeans";
+/** The categories an admin can assign to a product. Jackets and Hoodies are the Winter section. */
+export const PRODUCT_CATEGORIES = ["Oversized Tees", "Jackets", "Hoodies"] as const;
+export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+
+export type ShopCategory = "tees" | "jeans" | "winter" | "jackets" | "hoodies";
+export const SHOP_CATEGORIES: readonly ShopCategory[] = [
+  "tees",
+  "jeans",
+  "winter",
+  "jackets",
+  "hoodies",
+];
+export const CATEGORY_LABELS: Record<ShopCategory, string> = {
+  tees: "Tees",
+  jeans: "Jeans / Pants",
+  winter: "Winter",
+  jackets: "Jackets",
+  hoodies: "Hoodies",
+};
 export type Filters = { size?: string; color?: string; maxPrice?: number; category?: ShopCategory };
 
-export function matchesCategory(
-  product: Pick<Product, "category"> & Partial<Pick<Product, "name">>,
-  category: ShopCategory,
-) {
-  const label = `${product.category} ${product.name ?? ""}`.toLowerCase();
-  return category === "tees"
-    ? /\b(tee|tees|t-shirt|t-shirts|tshirt|tshirts)\b/.test(label)
-    : /\b(jean|jeans|pant|pants|trouser|trousers)\b/.test(label);
+/**
+ * Strict matching on the product's assigned category only (never on its name), so a product
+ * shows up in exactly the sections its category belongs to:
+ *   Oversized Tees -> Tees      Jackets -> Jackets + Winter      Hoodies -> Hoodies + Winter
+ */
+export function matchesCategory(product: Pick<Product, "category">, category: ShopCategory) {
+  const label = product.category.trim().toLowerCase();
+  switch (category) {
+    case "tees":
+      return label === "oversized tees";
+    case "jackets":
+      return label === "jackets";
+    case "hoodies":
+      return label === "hoodies";
+    case "winter":
+      return label === "jackets" || label === "hoodies";
+    case "jeans":
+      return /\b(jean|jeans|pant|pants|trouser|trousers)\b/.test(label);
+  }
 }
 
 export function filterProducts<
   T extends Pick<Product, "sizes" | "color" | "price"> &
-    Partial<Pick<Product, "category" | "name">>,
+    Partial<Pick<Product, "category">>,
 >(list: T[], f: Filters) {
   return list.filter(
     (p) =>
       (!f.size || p.sizes.includes(f.size)) &&
       (!f.color || p.color === f.color) &&
       (f.maxPrice == null || p.price <= f.maxPrice) &&
-      (!f.category || (p.category !== undefined && matchesCategory(p, f.category))),
+      (!f.category ||
+        (p.category !== undefined && matchesCategory({ category: p.category }, f.category))),
   );
 }
