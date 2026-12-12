@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { SiteHeader } from "../components/SiteHeader";
 import { ProductCard } from "../components/ProductCard";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { matchesCategory, productsQuery } from "../lib/products";
+import { matchesCategory, productsQuery, type Product, type ShopCategory } from "../lib/products";
 import { settingsQuery } from "../lib/settings";
 import { CollectionBanner } from "../components/CollectionBanner";
 import { CollectionEditorial } from "../components/CollectionEditorial";
@@ -31,14 +31,67 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
+function HomeRail({
+  id,
+  eyebrow,
+  title,
+  items,
+  links,
+}: {
+  id: string;
+  eyebrow: string;
+  title: string;
+  items: Product[];
+  links: readonly (readonly [ShopCategory, string])[];
+}) {
+  if (items.length === 0) return null;
+  return (
+    <section id={id} className="border-b border-border bg-background">
+      <div className="mx-auto max-w-[1600px] px-4 py-12 md:px-8 md:py-16 lg:px-12">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.25em] text-brand">
+              {eyebrow} / {items.length} {items.length === 1 ? "piece" : "pieces"}
+            </p>
+            <h2 className="break-words font-display text-4xl uppercase leading-none md:text-6xl">
+              {title}
+              <span className="text-brand"> //</span>
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {links.map(([category, label]) => (
+              <Button
+                key={category}
+                asChild
+                variant="outline"
+                className="h-10 border-foreground/30 bg-transparent px-4 text-[10px] font-bold uppercase tracking-wider hover:border-brand hover:bg-brand hover:text-accent-foreground"
+              >
+                <Link to="/shop" search={{ category }}>
+                  {label} <ArrowUpRight />
+                </Link>
+              </Button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
+          {items.slice(0, 8).map((p) => (
+            <ProductCard key={p.slug} p={p} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Index() {
   const navigate = useNavigate();
   const { data: products } = useSuspenseQuery(productsQuery);
   const { data: t } = useSuspenseQuery(settingsQuery);
-  // Each section only shows products assigned to its own category.
+  // Each section lists exactly the products the admin ticked that section for.
   const tees = products.filter((p) => matchesCategory(p, "tees"));
   const winter = products.filter((p) => matchesCategory(p, "winter"));
-  const showTees = tees.length > 0 || winter.length === 0;
+  const newDrops = products.filter((p) => matchesCategory(p, "new-drops"));
+  const showTees = tees.length > 0 || (winter.length === 0 && newDrops.length === 0);
   const offers = t.offer_bar
     .split("|")
     .map((x) => x.trim())
@@ -55,6 +108,14 @@ function Index() {
       <SiteHeader />
 
       <CollectionBanner settings={t} />
+
+      <HomeRail
+        id="new-drops"
+        eyebrow="Fresh off the press"
+        title="New drops"
+        items={newDrops}
+        links={[["new-drops", "View all"]]}
+      />
 
       {showTees && (
       <section id="shop" className="df-grid border-b border-border">
@@ -110,48 +171,17 @@ function Index() {
       </section>
       )}
 
-      {winter.length > 0 && (
-        <section id="winter" className="border-b border-border bg-background">
-          <div className="mx-auto max-w-[1600px] px-4 py-12 md:px-8 md:py-16 lg:px-12">
-            <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0">
-                <p className="mb-3 text-[9px] font-bold uppercase tracking-[0.25em] text-brand">
-                  Winter drop / {winter.length} pieces
-                </p>
-                <h2 className="break-words font-display text-4xl uppercase leading-none md:text-6xl">
-                  Winter
-                  <span className="text-brand"> //</span>
-                </h2>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {(
-                  [
-                    ["jackets", "Jackets"],
-                    ["hoodies", "Hoodies"],
-                    ["winter", "All winter"],
-                  ] as const
-                ).map(([category, label]) => (
-                  <Button
-                    key={category}
-                    asChild
-                    variant="outline"
-                    className="h-10 border-foreground/30 bg-transparent px-4 text-[10px] font-bold uppercase tracking-wider hover:border-brand hover:bg-brand hover:text-accent-foreground"
-                  >
-                    <Link to="/shop" search={{ category }}>
-                      {label} <ArrowUpRight />
-                    </Link>
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4">
-              {winter.slice(0, 8).map((p) => (
-                <ProductCard key={p.slug} p={p} />
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      <HomeRail
+        id="winter"
+        eyebrow="Winter drop"
+        title="Winter"
+        items={winter}
+        links={[
+          ["jackets", "Jackets"],
+          ["hoodies", "Hoodies"],
+          ["winter", "All winter"],
+        ]}
+      />
 
       <section className="mx-auto max-w-[1600px] px-4 py-8 md:px-8 md:py-12 lg:px-12">
         <SizeFitGuide onSelectSize={(size) => navigate({ to: "/shop", search: { size } })} />

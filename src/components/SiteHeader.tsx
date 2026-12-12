@@ -117,7 +117,7 @@ export function SiteHeader() {
           >
             Shop <ChevronDown className="size-3" />
           </Button>
-          <Link to="/shop" search={{ category: "tees" }} className="hover:text-brand">
+          <Link to="/shop" search={{ category: "new-drops" }} className="hover:text-brand">
             New drops
           </Link>
           <div className="group relative">
@@ -157,10 +157,10 @@ export function SiteHeader() {
           <Link to="/shop" search={{ size: "XL" }} className="hover:text-brand">
             Oversized
           </Link>
-          <Link to="/shop" search={{ color: "Black" }} className="hover:text-brand">
+          <Link to="/shop" search={{ category: "collections" }} className="hover:text-brand">
             Collections
           </Link>
-          <Link to="/shop" className="hover:text-brand">
+          <Link to="/shop" search={{ category: "archive" }} className="hover:text-brand">
             Archive
           </Link>
         </nav>
@@ -454,10 +454,24 @@ export function SiteHeader() {
           </Link>
           <Link
             to="/shop"
-            search={{ category: "jeans" }}
+            search={{ category: "new-drops" }}
             className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
           >
-            Jeans / Pants
+            New drops
+          </Link>
+          <Link
+            to="/shop"
+            search={{ category: "collections" }}
+            className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
+          >
+            Collections
+          </Link>
+          <Link
+            to="/shop"
+            search={{ category: "archive" }}
+            className="shrink-0 border-b-2 border-transparent py-3 transition-colors hover:border-brand"
+          >
+            Archive
           </Link>
           <Link
             to="/shop"
@@ -556,11 +570,27 @@ export function SiteHeader() {
               </Link>
               <Link
                 to="/shop"
-                search={{ category: "jeans" }}
+                search={{ category: "new-drops" }}
                 onClick={() => setShopOpen(false)}
                 className="block text-sm uppercase"
               >
-                Jeans / Pants
+                New drops
+              </Link>
+              <Link
+                to="/shop"
+                search={{ category: "collections" }}
+                onClick={() => setShopOpen(false)}
+                className="block text-sm uppercase"
+              >
+                Collections
+              </Link>
+              <Link
+                to="/shop"
+                search={{ category: "archive" }}
+                onClick={() => setShopOpen(false)}
+                className="block text-sm uppercase"
+              >
+                Archive
               </Link>
             </div>
             <div className="space-y-4">
@@ -654,10 +684,24 @@ export function SiteHeader() {
                   </Link>
                   <Link
                     to="/shop"
-                    search={{ category: "jeans" }}
+                    search={{ category: "new-drops" }}
                     onClick={() => setMenuOpen(false)}
                   >
-                    Jeans / Pants
+                    New drops
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ category: "collections" }}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Collections
+                  </Link>
+                  <Link
+                    to="/shop"
+                    search={{ category: "archive" }}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Archive
                   </Link>
                   <Link
                     to="/shop"

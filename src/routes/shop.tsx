@@ -260,9 +260,9 @@ function Shop() {
               </div>
             </div>
             <div>
-              <h2 className="mb-3 text-[9px] font-bold uppercase tracking-wider">Type</h2>
+              <h2 className="mb-3 text-[9px] font-bold uppercase tracking-wider">Section</h2>
               <div className="flex flex-wrap gap-2">
-                {(["tees", "winter", "jackets", "hoodies", "jeans"] as const).map((category) => (
+                {SHOP_CATEGORIES.map((category) => (
                   <Button
                     key={category}
                     size="sm"
@@ -271,11 +271,7 @@ function Shop() {
                     onClick={toggle("category", category)}
                     className={`rounded-none text-[9px] uppercase ${f.category === category ? "bg-brand text-accent-foreground" : "border-border bg-transparent"}`}
                   >
-                    {category === "tees"
-                      ? "Graphic tees"
-                      : category === "jeans"
-                        ? "Jeans / pants"
-                        : CATEGORY_LABELS[category]}
+                    {CATEGORY_LABELS[category]}
                   </Button>
                 ))}
               </div>
@@ -346,7 +342,7 @@ function Shop() {
               {products.length === 0
                 ? "The archive will show products as soon as the catalog is stocked."
                 : f.category
-                  ? `No ${CATEGORY_LABELS[f.category].toLowerCase()} match these filters.`
+                  ? `Nothing in ${CATEGORY_LABELS[f.category]} matches these filters.`
                   : "No products match these filters."}
             </p>
             <Button

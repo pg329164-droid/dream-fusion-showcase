@@ -1,9 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-
-// The generated database types don't know about the reviews table yet, so use an untyped client here.
-const db = supabase as unknown as SupabaseClient;
+import { db } from "./db";
 
 export type Review = {
   id: string;

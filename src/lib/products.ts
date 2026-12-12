@@ -1,8 +1,23 @@
 import { queryOptions } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { db } from "./db";
 
 export const SIZES = ["S", "M", "L", "XL", "XXL"] as const;
 export const COLORS = ["Black", "Off-White", "Olive", "Charcoal"] as const;
+
+/** Every storefront section an admin can place a product in (a product can be in several). */
+export const SECTIONS = [
+  "New Drops",
+  "Winter",
+  "Jackets",
+  "Hoodies",
+  "Oversized Tees",
+  "Collections",
+  "Archive",
+] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** Most photos a single product can have. The first one is the cover. */
+export const MAX_IMAGES = 5;
 
 export type Product = {
   id: string;
@@ -10,74 +25,121 @@ export type Product = {
   name: string;
   price: number;
   mrp: number;
+  /** Cover photo: always the first entry of `images` (kept for the cart, orders and menus). */
   image_url: string;
+  images: string[];
   tag: string;
   color: string;
   sizes: string[];
   description: string;
+  /** Primary section, kept for older code paths. Use `sections` for filtering. */
   category: string;
+  sections: string[];
   stock: number;
 };
+
+type ProductRow = Omit<Product, "images" | "sections"> & {
+  images?: string[] | null;
+  sections?: string[] | null;
+};
+
+/** Sections for rows saved before multi-select existed: derive them from the old single category. */
+function legacySections(category: string): string[] {
+  const c = (category ?? "").trim();
+  if (!c) return [];
+  const lower = c.toLowerCase();
+  if (lower === "jackets") return ["Jackets", "Winter"];
+  if (lower === "hoodies") return ["Hoodies", "Winter"];
+  return [c];
+}
+
+/** Fills in `images` and `sections` for any row, so the rest of the app can rely on them. */
+export function normalizeProduct(row: ProductRow): Product {
+  const images = Array.from(new Set((row.images ?? []).filter(Boolean)));
+  if (images.length === 0 && row.image_url) images.push(row.image_url);
+  const sections = (row.sections ?? []).filter(Boolean);
+  return {
+    ...row,
+    images,
+    image_url: images[0] ?? row.image_url ?? "",
+    sections: sections.length ? sections : legacySections(row.category),
+  };
+}
 
 export const productsQuery = queryOptions({
   queryKey: ["products"],
   queryFn: async (): Promise<Product[]> => {
-    const { data, error } = await supabase
+    const { data, error } = await db
       .from("products")
       .select("*")
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return data;
+    return ((data ?? []) as ProductRow[]).map(normalizeProduct);
   },
 });
 
 export const inr = (n: number) => "₹" + n.toLocaleString("en-IN");
 
-/** The categories an admin can assign to a product. Jackets and Hoodies are the Winter section. */
-export const PRODUCT_CATEGORIES = ["Oversized Tees", "Jackets", "Hoodies"] as const;
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+/** The single label stored in the older `category` column: the product type if there is one. */
+export function primaryCategory(sections: readonly string[]): string {
+  const type = (["Jackets", "Hoodies", "Oversized Tees"] as const).find((c) => sections.includes(c));
+  return type ?? sections[0] ?? "";
+}
 
-export type ShopCategory = "tees" | "jeans" | "winter" | "jackets" | "hoodies";
+/** URL keys for the shop filter, one per storefront section. */
+export type ShopCategory =
+  | "new-drops"
+  | "winter"
+  | "jackets"
+  | "hoodies"
+  | "tees"
+  | "collections"
+  | "archive";
+
 export const SHOP_CATEGORIES: readonly ShopCategory[] = [
-  "tees",
-  "jeans",
+  "new-drops",
   "winter",
   "jackets",
   "hoodies",
+  "tees",
+  "collections",
+  "archive",
 ];
-export const CATEGORY_LABELS: Record<ShopCategory, string> = {
-  tees: "Tees",
-  jeans: "Jeans / Pants",
+
+/** Which admin section each shop filter shows. */
+export const CATEGORY_SECTION: Record<ShopCategory, Section> = {
+  "new-drops": "New Drops",
   winter: "Winter",
   jackets: "Jackets",
   hoodies: "Hoodies",
+  tees: "Oversized Tees",
+  collections: "Collections",
+  archive: "Archive",
 };
+
+export const CATEGORY_LABELS: Record<ShopCategory, string> = {
+  "new-drops": "New drops",
+  winter: "Winter",
+  jackets: "Jackets",
+  hoodies: "Hoodies",
+  tees: "Oversized tees",
+  collections: "Collections",
+  archive: "Archive",
+};
+
 export type Filters = { size?: string; color?: string; maxPrice?: number; category?: ShopCategory };
 
 /**
- * Strict matching on the product's assigned category only (never on its name), so a product
- * shows up in exactly the sections its category belongs to:
- *   Oversized Tees -> Tees      Jackets -> Jackets + Winter      Hoodies -> Hoodies + Winter
+ * A product is in a section only if the admin selected that section for it.
+ * Nothing is inferred from its name, and nothing is shared between sections automatically.
  */
-export function matchesCategory(product: Pick<Product, "category">, category: ShopCategory) {
-  const label = product.category.trim().toLowerCase();
-  switch (category) {
-    case "tees":
-      return label === "oversized tees";
-    case "jackets":
-      return label === "jackets";
-    case "hoodies":
-      return label === "hoodies";
-    case "winter":
-      return label === "jackets" || label === "hoodies";
-    case "jeans":
-      return /\b(jean|jeans|pant|pants|trouser|trousers)\b/.test(label);
-  }
+export function matchesCategory(product: Pick<Product, "sections">, category: ShopCategory) {
+  const wanted = CATEGORY_SECTION[category].toLowerCase();
+  return product.sections.some((s) => s.trim().toLowerCase() === wanted);
 }
 
 export function filterProducts<
-  T extends Pick<Product, "sizes" | "color" | "price"> &
-    Partial<Pick<Product, "category">>,
+  T extends Pick<Product, "sizes" | "color" | "price"> & Partial<Pick<Product, "sections">>,
 >(list: T[], f: Filters) {
   return list.filter(
     (p) =>
@@ -85,6 +147,6 @@ export function filterProducts<
       (!f.color || p.color === f.color) &&
       (f.maxPrice == null || p.price <= f.maxPrice) &&
       (!f.category ||
-        (p.category !== undefined && matchesCategory({ category: p.category }, f.category))),
+        (p.sections !== undefined && matchesCategory({ sections: p.sections }, f.category))),
   );
 }

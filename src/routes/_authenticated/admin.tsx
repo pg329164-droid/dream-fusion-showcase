@@ -1,9 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type Dispatch, type SetStateAction } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { SiteHeader } from "../../components/SiteHeader";
-import { PRODUCT_CATEGORIES, SIZES, inr, productsQuery, type Product } from "../../lib/products";
+import { db } from "../../lib/db";
+import {
+  MAX_IMAGES,
+  SECTIONS,
+  SIZES,
+  inr,
+  primaryCategory,
+  productsQuery,
+  type Product,
+} from "../../lib/products";
 import { SETTING_LABELS, settingsQuery, uploadImage, type Settings } from "../../lib/settings";
 import { toast } from "sonner";
 import type { Json } from "@/integrations/supabase/types";
@@ -96,13 +105,105 @@ const EMPTY = {
   name: "",
   price: "",
   mrp: "",
-  image_url: "",
   color: "",
   stock: "20",
   description: "",
   tag: "",
-  category: "",
 };
+
+function MultiImagePicker({
+  images,
+  onChange,
+}: {
+  images: string[];
+  onChange: Dispatch<SetStateAction<string[]>>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const room = MAX_IMAGES - images.length;
+
+  async function addFiles(files: File[]) {
+    const picked = files.slice(0, room);
+    setBusy(true);
+    setErr(files.length > room ? `Only ${MAX_IMAGES} photos per product, extra files were skipped.` : "");
+    const added: string[] = [];
+    try {
+      for (const file of picked) added.push(await uploadImage(file));
+    } catch (x) {
+      setErr(x instanceof Error ? x.message : "Upload failed");
+    }
+    if (added.length) onChange((cur) => [...cur, ...added].slice(0, MAX_IMAGES));
+    setBusy(false);
+  }
+
+  return (
+    <div className="md:col-span-2">
+      <span className="text-xs font-bold uppercase">
+        Product photos ({images.length}/{MAX_IMAGES})
+      </span>
+      <p className="mt-1 text-[10px] normal-case text-muted-foreground">
+        The cover photo is shown first on cards and the product page. Customers can open every photo.
+      </p>
+      <ul className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
+        {images.map((url, i) => (
+          <li key={url} className="space-y-1">
+            <div
+              className={`relative aspect-square overflow-hidden border bg-muted ${i === 0 ? "border-primary" : "border-border"}`}
+            >
+              <img src={url} alt={`Product photo ${i + 1}`} className="size-full object-cover" />
+              {i === 0 && (
+                <span className="absolute left-1 top-1 bg-primary px-1.5 py-0.5 text-[9px] font-bold uppercase text-primary-foreground">
+                  Cover
+                </span>
+              )}
+              <button
+                type="button"
+                aria-label={`Remove photo ${i + 1}`}
+                onClick={() => onChange((cur) => cur.filter((_, j) => j !== i))}
+                className="absolute right-1 top-1 grid size-6 place-items-center bg-background/90 text-sm font-bold hover:text-destructive"
+              >
+                ×
+              </button>
+            </div>
+            {i === 0 ? (
+              <span className="block py-1 text-center text-[9px] font-bold uppercase text-muted-foreground">
+                Primary
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onChange((cur) => [cur[i], ...cur.filter((_, j) => j !== i)])}
+                className="w-full border px-1 py-1 text-[9px] font-bold uppercase hover:border-primary"
+              >
+                Make cover
+              </button>
+            )}
+          </li>
+        ))}
+        {room > 0 && (
+          <li>
+            <label className="grid aspect-square cursor-pointer place-items-center border border-dashed p-2 text-center text-[10px] font-bold uppercase focus-within:ring-2 focus-within:ring-ring hover:border-primary">
+              {busy ? "Uploading…" : images.length ? "+ Add more" : "+ Add photos"}
+              <input
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                className="sr-only"
+                disabled={busy}
+                onChange={(e) => {
+                  const files = Array.from(e.target.files ?? []);
+                  e.target.value = "";
+                  if (files.length) void addFiles(files);
+                }}
+              />
+            </label>
+          </li>
+        )}
+      </ul>
+      {err && <p className="mt-2 text-xs normal-case text-destructive">{err}</p>}
+    </div>
+  );
+}
 
 function PhotoPicker({
   label,
@@ -160,19 +261,20 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
           name: edit.name,
           price: String(edit.price),
           mrp: String(edit.mrp),
-          image_url: edit.image_url,
           color: edit.color,
           stock: String(edit.stock),
           description: edit.description,
           tag: edit.tag,
-          // Older products with an unknown category must be re-assigned before they can be saved.
-          category: (PRODUCT_CATEGORIES as readonly string[]).includes(edit.category)
-            ? edit.category
-            : "",
         }
       : EMPTY,
   );
   const [sizes, setSizes] = useState<string[]>(edit ? edit.sizes : ["M", "L"]);
+  const [images, setImages] = useState<string[]>(edit ? edit.images : []);
+  const [sections, setSections] = useState<string[]>(
+    edit
+      ? SECTIONS.filter((s) => edit.sections.some((x) => x.trim().toLowerCase() === s.toLowerCase()))
+      : [],
+  );
   const m = useMutation({
     mutationFn: async () => {
       const price = Number(f.price);
@@ -180,22 +282,29 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
         name: f.name,
         price,
         mrp: Number(f.mrp) || price,
-        image_url: f.image_url,
+        // The first photo is the cover; image_url mirrors it for the cart, orders and menus.
+        image_url: images[0] ?? "",
+        images,
         color: f.color,
         stock: Number(f.stock) || 0,
         description: f.description,
         tag: f.tag,
-        category: f.category,
+        sections,
+        category: primaryCategory(sections),
         sizes,
       };
       const { error } = edit
-        ? await supabase.from("products").update(row).eq("id", edit.id)
-        : await supabase.from("products").insert({ ...row, slug: slugify(f.name) });
+        ? await db.from("products").update(row).eq("id", edit.id)
+        : await db.from("products").insert({ ...row, slug: slugify(f.name) });
       if (error) throw new Error(error.message);
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: productsQuery.queryKey });
-      if (!edit) setF(EMPTY);
+      if (!edit) {
+        setF(EMPTY);
+        setImages([]);
+        setSections([]);
+      }
       onDone?.();
     },
   });
@@ -223,35 +332,41 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
         className="grid gap-4 md:grid-cols-2"
       >
         {field("name", "Title", "text", true)}
-        <label className="block text-xs font-bold uppercase">
-          Category (required)
-          <select
-            required
-            value={f.category}
-            onChange={(e) => setF({ ...f, category: e.target.value })}
-            className={input}
-          >
-            <option value="" disabled>
-              Select a category…
-            </option>
-            {PRODUCT_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-          <span className="mt-1 block text-[10px] font-normal normal-case text-muted-foreground">
-            Jackets and Hoodies automatically appear in the Winter section too.
-          </span>
-        </label>
-        <PhotoPicker
-          label="Product photo"
-          value={f.image_url}
-          onChange={(url) => setF((cur) => ({ ...cur, image_url: url }))}
-        />
+        {field("color", "Color")}
+        <fieldset className="md:col-span-2">
+          <legend className="text-xs font-bold uppercase">
+            Sections &amp; categories (pick at least one)
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {SECTIONS.map((s) => {
+              const on = sections.includes(s);
+              return (
+                <label
+                  key={s}
+                  className={`cursor-pointer border px-3 py-2 text-xs font-bold uppercase focus-within:ring-2 focus-within:ring-ring ${on ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary"}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="sr-only"
+                    checked={on}
+                    onChange={() =>
+                      setSections((cur) =>
+                        SECTIONS.filter((x) => (x === s ? !on : cur.includes(x))),
+                      )
+                    }
+                  />
+                  {s}
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-1 text-[10px] font-normal normal-case text-muted-foreground">
+            The product shows up in every section you tick, and only in those.
+          </p>
+        </fieldset>
+        <MultiImagePicker images={images} onChange={setImages} />
         {field("price", "Price (₹)", "number", true)}
         {field("mrp", "Original price (₹, optional)", "number")}
-        {field("color", "Color")}
         {field("stock", "Stock", "number")}
         {field("tag", "Tag (e.g. Bestseller, New)")}
         <div className="md:col-span-2">
@@ -282,7 +397,7 @@ function ProductForm({ edit, onDone }: { edit?: Product; onDone?: () => void }) 
         </label>
         <div className="md:col-span-2">
           <button
-            disabled={m.isPending || sizes.length === 0 || !f.image_url || !f.category}
+            disabled={m.isPending || sizes.length === 0 || images.length === 0 || sections.length === 0}
             className="bg-primary px-8 py-3 text-sm font-bold uppercase text-primary-foreground disabled:opacity-50"
           >
             {m.isPending ? "Saving…" : edit ? "Save changes" : "Add product"}
@@ -404,7 +519,11 @@ function ManageProducts() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{p.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {p.category} · {inr(p.price)} · {p.sizes.join(", ")} · stock {p.stock}
+                  {inr(p.price)} · {p.sizes.join(", ")} · stock {p.stock} · {p.images.length}{" "}
+                  {p.images.length === 1 ? "photo" : "photos"}
+                </p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {p.sections.join(" · ") || "No section assigned"}
                 </p>
               </div>
               <button

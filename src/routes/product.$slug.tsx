@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-quer
 import { ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "../components/SiteHeader";
 import { ProductCard } from "../components/ProductCard";
+import { ProductGallery } from "../components/ProductGallery";
 import { ReviewsSection } from "../components/ReviewsSection";
 import { RatingSummary } from "../components/StarRating";
 import { ratingsQuery } from "../lib/reviews";
@@ -56,8 +57,10 @@ function ProductPage() {
   const [errorMessage, setErrorMessage] = useState("");
   const family = p.name.split(" ")[0];
   const variants = products.filter((x) => x.name.split(" ")[0] === family && x.slug !== p.slug);
-  // Only suggest pieces from the same category so tees, jackets and hoodies stay in their own sections.
-  const related = products.filter((x) => x.slug !== p.slug && x.category === p.category).slice(0, 4);
+  // Only suggest pieces that share at least one section with this product.
+  const related = products
+    .filter((x) => x.slug !== p.slug && x.sections.some((s) => p.sections.includes(s)))
+    .slice(0, 4);
   const ratings = useQuery(ratingsQuery);
 
   async function addToBag() {
@@ -86,20 +89,14 @@ function ProductPage() {
       <main className="df-grid border-b border-border">
         <div className="mx-auto grid max-w-[1500px] gap-5 px-4 py-6 md:px-8 md:py-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(380px,0.9fr)] lg:gap-8 lg:px-12">
           <div>
-            <div className="relative aspect-[4/4.4] overflow-hidden border border-border bg-card md:aspect-[4/4.1]">
-              <img
-                src={p.image_url}
-                alt={p.name}
-                className="size-full object-cover"
-                fetchPriority="high"
-              />
+            <ProductGallery key={p.slug} images={p.images} name={p.name}>
               <span className="absolute left-3 top-3 border border-foreground/30 bg-background/80 px-3 py-2 text-[9px] font-bold uppercase tracking-[0.16em] backdrop-blur">
                 {p.tag || "Limited edition"}
               </span>
               <span className="absolute bottom-3 right-3 bg-brand px-3 py-2 text-[9px] font-bold uppercase tracking-wider text-accent-foreground">
                 {p.tag || "Archive 07"}
               </span>
-            </div>
+            </ProductGallery>
             {variants.length > 0 && (
               <div className="mt-3">
                 <p className="mb-2 text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">

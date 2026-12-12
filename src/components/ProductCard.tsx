@@ -39,11 +39,20 @@ export function ProductCard({ p }: { p: Product }) {
       <Link to="/product/$slug" params={{ slug: p.slug }} className="block">
         <div className="relative aspect-[4/5] overflow-hidden border border-border bg-card">
           <img
-            src={p.image_url}
+            src={p.images[0] ?? p.image_url}
             alt={p.name}
             loading="lazy"
-            className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.035]"
+            className={`absolute inset-0 size-full object-cover transition-all duration-500 group-hover:scale-[1.035] ${p.images[1] ? "group-hover:opacity-0" : ""}`}
           />
+          {p.images[1] && (
+            <img
+              src={p.images[1]}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="absolute inset-0 size-full object-cover opacity-0 transition-all duration-500 group-hover:scale-[1.035] group-hover:opacity-100"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-background/60 via-transparent to-transparent opacity-70" />
           <span className="absolute left-2 top-2 bg-brand px-2 py-1 text-[8px] font-bold uppercase tracking-wider text-accent-foreground md:left-3 md:top-3 md:text-[9px]">
             {p.tag || "Drop 07"}
